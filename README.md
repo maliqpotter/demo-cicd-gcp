@@ -105,7 +105,7 @@ Menghapus kedua trigger, koneksi, pipeline, service Cloud Run, repo Artifact Reg
 | Release `already exists` | Commit yang sama dibuild dua kali. Buat commit baru |
 | `curl` Cloud Run dapat 403 | Lupa header token (lihat langkah 5) |
 | Trigger tidak jalan saat push | Cek **Cloud Build > Triggers**: branch pattern `^main$`, dan repo sudah *Connected* |
-| `create-release` gagal izin storage (`storage.objects...`) | Beri `cicd-demo-builder` role `roles/storage.objectAdmin` pada bucket `<region>.deploy-artifacts.<project>.appspot.com` milik Cloud Deploy, lalu ulangi build |
+| `create-release` gagal `storage.buckets.create` / izin storage | Jalankan ulang `./scripts/setup.sh` (idempotent): membuat bucket `<project>-cicd-demo-source` dan memberi izin ke builder. Lalu build ulang |
 | Revision baru gagal start | `startupProbe` memanggil `/healthz` di port 8080; cek log container |
 | Error saat membuat koneksi/secret | `setup.sh` memberi role Secret Manager ke Cloud Build service agent. Jalankan ulang `setup.sh` dan coba lagi |
 

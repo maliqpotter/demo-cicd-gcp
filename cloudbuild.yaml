@@ -39,6 +39,7 @@ steps:
       - --region=${_REGION}
       - --skaffold-file=skaffold.yaml
       - --source=.
+      - --gcs-source-staging-dir=gs://${PROJECT_ID}-cicd-demo-source/source
       - --images=hello=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/hello:${SHORT_SHA}
 
 options:

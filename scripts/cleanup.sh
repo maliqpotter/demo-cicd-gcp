@@ -19,6 +19,7 @@ gcloud deploy delete --file=/tmp/targets.rendered.yaml --region="$REGION" --forc
 for s in cicd-demo-dev cicd-demo-prod; do
   gcloud run services delete "$s" --region="$REGION" --quiet
 done
+gcloud storage rm -r "gs://${PROJECT_ID}-cicd-demo-source" --quiet
 gcloud artifacts repositories delete "$AR_REPO" --location="$REGION" --quiet
 for n in cicd-demo-builder cicd-demo-deployer-dev cicd-demo-deployer-prod; do
   gcloud iam service-accounts delete "${n}@${PROJECT_ID}.iam.gserviceaccount.com" --quiet

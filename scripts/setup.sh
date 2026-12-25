@@ -25,6 +25,10 @@ echo ">> Artifact Registry"
 gcloud artifacts repositories describe "$AR_REPO" --location="$REGION" >/dev/null 2>&1 || \
   gcloud artifacts repositories create "$AR_REPO" --repository-format=docker --location="$REGION"
 
+echo ">> Bucket sumber untuk Cloud Deploy (dibuat di sini agar builder tidak perlu izin storage.buckets.create)"
+SRC_BUCKET="${PROJECT_ID}-cicd-demo-source"
+gcloud storage buckets describe "gs://${SRC_BUCKET}" >/dev/null 2>&1 || \
+  gcloud storage buckets create "gs://${SRC_BUCKET}" --location="$REGION" --uniform-bucket-level-access
 echo ">> Service account"
 for n in cicd-demo-builder cicd-demo-deployer-dev cicd-demo-deployer-prod; do
   gcloud iam service-accounts describe "${n}@${PROJECT_ID}.iam.gserviceaccount.com" >/dev/null 2>&1 || \
@@ -38,11 +42,16 @@ bind() { gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceA
 bind "$BUILDER_SA" roles/logging.logWriter
 bind "$BUILDER_SA" roles/artifactregistry.writer
 bind "$BUILDER_SA" roles/clouddeploy.releaser
+# Builder hanya boleh menulis ke bucket sumber di atas (bukan seluruh project)
+gcloud storage buckets add-iam-policy-binding "gs://${SRC_BUCKET}" \
+  --member="serviceAccount:$BUILDER_SA" --role=roles/storage.objectAdmin >/dev/null
 # Deployer (satu per environment, supaya dev tidak punya akses ke prod)
 for SA in "$DEPLOYER_DEV_SA" "$DEPLOYER_PROD_SA"; do
   bind "$SA" roles/clouddeploy.jobRunner
   bind "$SA" roles/run.developer
   bind "$SA" roles/artifactregistry.reader
+  gcloud storage buckets add-iam-policy-binding "gs://${SRC_BUCKET}" \
+    --member="serviceAccount:$SA" --role=roles/storage.objectViewer >/dev/null
 done
 # actAs: builder boleh "memakai" kedua deployer; tiap deployer boleh "memakai" identitas runtime Cloud Run
 for SA in "$DEPLOYER_DEV_SA" "$DEPLOYER_PROD_SA"; do
