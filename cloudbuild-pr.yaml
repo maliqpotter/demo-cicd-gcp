@@ -1,0 +1,14 @@
+# Dijalankan oleh trigger Pull Request (target branch main). Hanya CI: test + build, TANPA push dan TANPA release.
+substitutions:
+  _REGION: asia-southeast1
+steps:
+  - id: unit-test
+    name: mirror.gcr.io/library/golang:1.24
+    dir: app
+    entrypoint: go
+    args: ['test', './...']
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '--build-arg=VERSION=pr-${SHORT_SHA}', '-t', 'cicd-demo-pr-check', 'app']
+options:
+  logging: CLOUD_LOGGING_ONLY

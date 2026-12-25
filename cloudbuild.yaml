@@ -1,0 +1,45 @@
+# Dijalankan OTOMATIS oleh trigger Cloud Build setiap ada push ke branch main.
+# Alur: test -> build image -> push -> buat release di Cloud Deploy (deploy otomatis ke dev)
+# Versi image = 7 karakter pertama commit ($SHORT_SHA), jadi tiap commit punya versi sendiri.
+substitutions:
+  _REGION: asia-southeast1
+  _AR_REPO: cicd-demo
+  _PIPELINE: cicd-demo
+
+steps:
+  - id: unit-test
+    name: mirror.gcr.io/library/golang:1.24
+    dir: app
+    entrypoint: go
+    args: ['test', './...']
+
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg=VERSION=${SHORT_SHA}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/hello:${SHORT_SHA}
+      - app
+
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/hello:${SHORT_SHA}']
+
+  # Placeholder "hello" di manifest Cloud Run diganti Cloud Deploy dengan image di atas.
+  - id: create-release
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - deploy
+      - releases
+      - create
+      - rel-${SHORT_SHA}
+      - --delivery-pipeline=${_PIPELINE}
+      - --region=${_REGION}
+      - --skaffold-file=skaffold.yaml
+      - --source=.
+      - --images=hello=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/hello:${SHORT_SHA}
+
+options:
+  logging: CLOUD_LOGGING_ONLY

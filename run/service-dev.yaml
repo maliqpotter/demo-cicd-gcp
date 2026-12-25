@@ -1,0 +1,24 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cicd-demo-dev
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "2"   # batasi biaya
+    spec:
+      containers:
+        - image: hello          # placeholder, diganti oleh --images saat membuat release
+          ports:
+            - containerPort: 8080
+          startupProbe:         # rollout hanya lanjut jika /healthz menjawab 200
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 3
+            failureThreshold: 10
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 256Mi
