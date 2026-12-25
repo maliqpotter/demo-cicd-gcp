@@ -11,11 +11,11 @@ git push → [Cloud Build] test → build image → push → buat release
 Versi aplikasi = 7 karakter pertama commit (`$SHORT_SHA`), jadi setiap commit punya versi sendiri dan hasil deploy langsung terlihat.
 **Pull Request** ke `main` hanya menjalankan test + build (`cloudbuild-pr.yaml`), tanpa push image dan tanpa release.
 
-> Demo ini belum saya jalankan langsung di akun GCP (saya tidak punya akses). Yang sudah dicek: unit test lulus, YAML valid, flag `gcloud` dicek via `--help`, izin IAM dicocokkan dengan dokumentasi. Perubahan terbaru (canary, trigger PR, 2 deployer SA) belum dijalankan di GCP. Lakukan dry-run satu kali di project sandbox sebelum kelas.
+> **Status uji:** demo ini sudah berhasil dijalankan di project GCP pada **26 Desember 2026**. GCP, GitHub, dan tool yang dipakai (Cloud Build, Cloud Deploy, Cloud Run, `gcloud`, GitHub App) terus berubah, jadi jika ada pembaruan, kemungkinan langkah atau script di sini perlu disesuaikan. Lakukan dry-run satu kali di project sandbox sebelum kelas.
 
 ## Prasyarat
 - Project GCP **sandbox** dengan billing aktif, kamu Owner/Editor.
-- Akun GitHub dan repo kosong untuk demo ini (contoh: `cicd-demo-gcp`).
+- Akun GitHub dan repo kosong untuk demo ini (`<owner>` = username/organisasi GitHub, `<repo>` = nama repo kamu).
 - Semua perintah dijalankan di **Cloud Shell**.
 - Region default `asia-southeast1` (Singapura). Untuk ganti region (misalnya `us-central1`), jalankan `export REGION=us-central1` **sebelum** langkah 2 dan 3 dan jangan diganti di tengah jalan.
 
@@ -23,13 +23,13 @@ Versi aplikasi = 7 karakter pertama commit (`$SHORT_SHA`), jadi setiap commit pu
 ```bash
 # di komputer/Cloud Shell, di folder hasil ekstrak zip ini
 git init -b main && git add -A && git commit -m "initial"
-git remote add origin https://github.com/<owner>/cicd-demo-gcp.git
+git remote add origin https://github.com/<owner>/<repo>.git
 git push -u origin main
 ```
 
 ## Langkah 2: Setup GCP (sekali, ±3 menit)
 ```bash
-git clone https://github.com/<owner>/cicd-demo-gcp.git && cd cicd-demo-gcp
+git clone https://github.com/<owner>/<repo>.git && cd <repo>
 gcloud config set project <PROJECT_ID_KAMU>
 ./scripts/setup.sh
 ```
@@ -37,7 +37,7 @@ Script membuat: API, repo Artifact Registry, 3 service account (`builder` untuk 
 
 ## Langkah 3: Hubungkan GitHub dan buat trigger (sekali, ±5 menit)
 ```bash
-./scripts/create-trigger.sh https://github.com/<owner>/cicd-demo-gcp.git
+./scripts/create-trigger.sh https://github.com/<owner>/<repo>.git
 ```
 Script akan mencetak link. Buka di browser untuk (1) authorize Cloud Build ke akun GitHub, lalu (2) install GitHub App pada repo kamu. Setelah tiap langkah, tekan Enter di terminal. Di akhir, dua trigger dibuat: `cicd-demo-main` (push ke main, pipeline penuh) dan `cicd-demo-pr` (Pull Request, hanya test).
 
