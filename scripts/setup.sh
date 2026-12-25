@@ -45,6 +45,9 @@ bind "$BUILDER_SA" roles/clouddeploy.releaser
 # Builder hanya boleh menulis ke bucket sumber di atas (bukan seluruh project)
 gcloud storage buckets add-iam-policy-binding "gs://${SRC_BUCKET}" \
   --member="serviceAccount:$BUILDER_SA" --role=roles/storage.objectAdmin >/dev/null
+# objectAdmin tidak memuat storage.buckets.get, yang dipanggil gcloud deploy. legacyBucketReader menambahkannya.
+gcloud storage buckets add-iam-policy-binding "gs://${SRC_BUCKET}" \
+  --member="serviceAccount:$BUILDER_SA" --role=roles/storage.legacyBucketReader >/dev/null
 # Deployer (satu per environment, supaya dev tidak punya akses ke prod)
 for SA in "$DEPLOYER_DEV_SA" "$DEPLOYER_PROD_SA"; do
   bind "$SA" roles/clouddeploy.jobRunner
@@ -52,6 +55,8 @@ for SA in "$DEPLOYER_DEV_SA" "$DEPLOYER_PROD_SA"; do
   bind "$SA" roles/artifactregistry.reader
   gcloud storage buckets add-iam-policy-binding "gs://${SRC_BUCKET}" \
     --member="serviceAccount:$SA" --role=roles/storage.objectViewer >/dev/null
+  gcloud storage buckets add-iam-policy-binding "gs://${SRC_BUCKET}" \
+    --member="serviceAccount:$SA" --role=roles/storage.legacyBucketReader >/dev/null
 done
 # actAs: builder boleh "memakai" kedua deployer; tiap deployer boleh "memakai" identitas runtime Cloud Run
 for SA in "$DEPLOYER_DEV_SA" "$DEPLOYER_PROD_SA"; do
